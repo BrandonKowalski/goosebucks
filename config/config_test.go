@@ -3,6 +3,7 @@ package config
 import (
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -53,8 +54,22 @@ games_dir = "/etc/goosebucks/games"
 
 func TestLoadRequiresTicketMachineURL(t *testing.T) {
 	p := writeConfig(t, `poll_interval_ms = 100`)
-	if _, err := Load(p); err == nil {
+	_, err := Load(p)
+	if err == nil {
 		t.Fatal("expected error for missing ticket_machine_url")
+	}
+	if !strings.Contains(err.Error(), "ticket_machine_url") {
+		t.Fatalf("error %q does not mention ticket_machine_url", err)
+	}
+}
+
+func TestLoadRejectsNonPositivePollInterval(t *testing.T) {
+	p := writeConfig(t, `
+ticket_machine_url = "http://10.0.0.5:8080"
+poll_interval_ms = 0
+`)
+	if _, err := Load(p); err == nil {
+		t.Fatal("expected error for poll_interval_ms = 0")
 	}
 }
 

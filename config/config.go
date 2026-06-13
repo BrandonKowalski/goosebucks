@@ -15,7 +15,8 @@ type Config struct {
 }
 
 // Load reads the config file, applying defaults for everything except
-// ticket_machine_url, which is required.
+// ticket_machine_url, which is required. poll_interval_ms must be
+// positive (default 250).
 func Load(path string) (Config, error) {
 	cfg := Config{
 		RetroArchAddr:  "127.0.0.1:55355",
