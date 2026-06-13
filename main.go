@@ -3,6 +3,9 @@ package main
 import (
 	"flag"
 	"log"
+	"os"
+	"os/signal"
+	"syscall"
 	"time"
 
 	"goosebucks/config"
@@ -30,15 +33,24 @@ func main() {
 	emu := retroarch.New(cfg.RetroArchAddr, 500*time.Millisecond)
 	disp := dispenser.New(cfg.TicketMachineURL)
 	done := make(chan struct{})
-	defer close(done)
 	go disp.Run(done)
+
+	stop := make(chan os.Signal, 1)
+	signal.Notify(stop, os.Interrupt, syscall.SIGTERM)
 
 	w := watcher.New(games, emu, disp)
 	log.Printf("goosebucks watching retroarch at %s, dispensing via %s",
 		cfg.RetroArchAddr, cfg.TicketMachineURL)
 	ticker := time.NewTicker(time.Duration(cfg.PollIntervalMS) * time.Millisecond)
 	defer ticker.Stop()
-	for range ticker.C {
-		w.Tick()
+	for {
+		select {
+		case <-stop:
+			log.Println("shutdown signal received, stopping")
+			close(done)
+			return
+		case <-ticker.C:
+			w.Tick()
+		}
 	}
 }

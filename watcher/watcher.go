@@ -106,7 +106,7 @@ func (w *Watcher) Tick() {
 
 	switch w.state {
 	case StateIdle:
-		if playing {
+		if playing && !gameOver {
 			w.state = StatePlaying
 			log.Printf("game started: %s", game.Name)
 		}
