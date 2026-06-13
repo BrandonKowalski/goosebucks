@@ -30,14 +30,24 @@ type Change struct {
 const chunkSize = 256
 
 func parseAddr(s string) (uint32, error) {
-	v, err := strconv.ParseUint(strings.TrimSpace(s), 0, 32)
+	s = strings.TrimSpace(s)
+	var v uint64
+	var err error
+	if hex, ok := strings.CutPrefix(s, "$"); ok {
+		// "$XXXX" is the common retro/assembly hex notation.
+		v, err = strconv.ParseUint(hex, 16, 32)
+	} else {
+		// Handles "0x..." (hex) and bare decimal.
+		v, err = strconv.ParseUint(s, 0, 32)
+	}
 	if err != nil {
 		return 0, fmt.Errorf("invalid address %q: %w", s, err)
 	}
 	return uint32(v), nil
 }
 
-// ParseSpec parses a spec like "0x045E,0x0000-0x0080" into spans.
+// ParseSpec parses a spec like "$045E,0x0000-$0080" into spans. Addresses may
+// use "$XXXX" or "0x...." hex notation, or bare decimal.
 func ParseSpec(spec string) ([]Span, error) {
 	var spans []Span
 	for _, tok := range strings.Split(spec, ",") {

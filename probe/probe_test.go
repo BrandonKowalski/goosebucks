@@ -124,6 +124,38 @@ func TestParseSpec_DecimalAddress(t *testing.T) {
 	}
 }
 
+func TestParseSpec_DollarHexAddress(t *testing.T) {
+	spans, err := ParseSpec("$045E")
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if spans[0].Start != 0x045E || spans[0].Len != 1 {
+		t.Errorf("got %+v, want {0x045E, 1}", spans[0])
+	}
+}
+
+func TestParseSpec_DollarHexRangeAndMixed(t *testing.T) {
+	spans, err := ParseSpec("$0440-$047F, 0x00E0")
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if len(spans) != 2 {
+		t.Fatalf("got %d spans, want 2", len(spans))
+	}
+	if spans[0].Start != 0x0440 || spans[0].Len != 0x40 {
+		t.Errorf("range span = %+v, want {0x0440, 64}", spans[0])
+	}
+	if spans[1].Start != 0x00E0 || spans[1].Len != 1 {
+		t.Errorf("mixed span = %+v, want {0x00E0, 1}", spans[1])
+	}
+}
+
+func TestParseSpec_MalformedDollarHex(t *testing.T) {
+	if _, err := ParseSpec("$GG"); err == nil {
+		t.Fatal("expected error for malformed $ hex")
+	}
+}
+
 // ---- Probe.Tick tests -------------------------------------------------------
 
 func TestTick_FirstTickReturnsNilNil(t *testing.T) {

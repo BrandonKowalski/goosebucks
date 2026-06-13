@@ -19,7 +19,7 @@ func main() {
 	configPath := flag.String("config", "goosebucks.toml", "path to config file")
 	dryRun := flag.Bool("dry-run", false, "log payouts instead of dispensing (overrides config)")
 	verbose := flag.Bool("verbose", false, "log live memory reads while a game is loaded (overrides config)")
-	probeSpec := flag.String("probe", "", "diagnostic: log changed bytes for addresses/ranges, e.g. \"0x045E,0x0000-0x0080\" (runs instead of normal watching)")
+	probeSpec := flag.String("probe", "", "diagnostic: log changed bytes for addresses/ranges, e.g. \"$045E,$0000-$0080\" or \"0x045E,0x0000-0x0080\" (runs instead of normal watching)")
 	flag.Parse()
 
 	cfg, err := config.Load(*configPath)
