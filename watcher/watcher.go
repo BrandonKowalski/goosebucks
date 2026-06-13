@@ -3,6 +3,7 @@
 package watcher
 
 import (
+	"fmt"
 	"log"
 	"strings"
 
@@ -58,10 +59,26 @@ type Watcher struct {
 	current *config.Game
 	// loggedUnknown suppresses per-tick logging of the same unmatched ROM.
 	loggedUnknown string
+	verbose       bool
+	lastVerbose   string
 }
 
-func New(games []config.Game, emu Emulator, disp Dispenser) *Watcher {
-	return &Watcher{games: games, emu: emu, disp: disp, state: StateNoGame}
+// Option configures a Watcher.
+type Option func(*Watcher)
+
+// WithVerbose logs a live snapshot of the watched memory (conditions and
+// decoded score) whenever it changes. Useful for watching a game and for
+// validating that a game config's addresses are correct.
+func WithVerbose() Option {
+	return func(w *Watcher) { w.verbose = true }
+}
+
+func New(games []config.Game, emu Emulator, disp Dispenser, opts ...Option) *Watcher {
+	w := &Watcher{games: games, emu: emu, disp: disp, state: StateNoGame}
+	for _, o := range opts {
+		o(w)
+	}
+	return w
 }
 
 func (w *Watcher) State() State { return w.state }
@@ -104,6 +121,10 @@ func (w *Watcher) Tick() {
 		return
 	}
 
+	if w.verbose {
+		w.logSnapshot(game, playing, gameOver)
+	}
+
 	switch w.state {
 	case StateIdle:
 		if playing && !gameOver {
@@ -131,6 +152,29 @@ func (w *Watcher) reset(reason string) {
 	}
 	w.state = StateNoGame
 	w.current = nil
+	w.lastVerbose = ""
+}
+
+// logSnapshot logs the current condition state and decoded score, but only
+// when the snapshot differs from the last one logged (avoids per-tick spam).
+func (w *Watcher) logSnapshot(game *config.Game, playing, gameOver bool) {
+	var scorePart string
+	raw, err := w.emu.ReadMemory(game.Score.Address, game.Score.Length)
+	switch {
+	case err != nil:
+		scorePart = fmt.Sprintf("score=? (read error: %v)", err)
+	default:
+		if score, derr := decode.Score(raw, game.Score.Encoding, game.Score.Order); derr != nil {
+			scorePart = fmt.Sprintf("score=? raw=% x (decode error)", raw)
+		} else {
+			scorePart = fmt.Sprintf("score=%d raw=% x", score, raw)
+		}
+	}
+	msg := fmt.Sprintf("[%s] playing=%v gameover=%v %s", game.Name, playing, gameOver, scorePart)
+	if msg != w.lastVerbose {
+		log.Print(msg)
+		w.lastVerbose = msg
+	}
 }
 
 func (w *Watcher) matchGame(content string) *config.Game {

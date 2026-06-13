@@ -244,6 +244,47 @@ func TestPausedStillWatches(t *testing.T) {
 	}
 }
 
+func TestVerboseLogsSnapshotOnChange(t *testing.T) {
+	var buf bytes.Buffer
+	log.SetOutput(&buf)
+	defer log.SetOutput(os.Stderr)
+
+	emu := playingEmu()
+	disp := &fakeDisp{}
+	w := New([]config.Game{testGame()}, emu, disp, WithVerbose())
+
+	w.Tick() // match -> Idle -> Playing, snapshot logged
+	w.Tick()
+	if strings.Count(buf.String(), "playing=") == 0 {
+		t.Fatalf("verbose snapshot not logged: %q", buf.String())
+	}
+	base := strings.Count(buf.String(), "playing=true gameover=false")
+	w.Tick() // unchanged -> must NOT log again
+	if got := strings.Count(buf.String(), "playing=true gameover=false"); got != base {
+		t.Fatalf("verbose logged on unchanged state (spam): was %d now %d", base, got)
+	}
+
+	emu.mem[0xC0A0] = []byte{0x99, 0x99, 0x00} // score 1234 -> 9999
+	w.Tick()
+	if !strings.Contains(buf.String(), "score=9999") {
+		t.Fatalf("verbose did not log changed score: %q", buf.String())
+	}
+}
+
+func TestNonVerboseLogsNoSnapshot(t *testing.T) {
+	var buf bytes.Buffer
+	log.SetOutput(&buf)
+	defer log.SetOutput(os.Stderr)
+
+	emu := playingEmu()
+	w := New([]config.Game{testGame()}, emu, &fakeDisp{})
+	w.Tick()
+	w.Tick()
+	if strings.Contains(buf.String(), "playing=") {
+		t.Fatalf("non-verbose watcher logged a snapshot: %q", buf.String())
+	}
+}
+
 func TestUnknownRomRelogsAfterKnownGame(t *testing.T) {
 	var buf bytes.Buffer
 	log.SetOutput(&buf)
