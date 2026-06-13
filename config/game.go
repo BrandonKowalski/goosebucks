@@ -9,6 +9,7 @@ import (
 	"sort"
 
 	"github.com/BurntSushi/toml"
+	"goosebucks/decode"
 )
 
 // Condition is one memory comparison; a condition group is satisfied
@@ -36,10 +37,26 @@ func (c Condition) Eval(b byte) bool {
 
 // Score describes where and how the score lives in memory.
 type Score struct {
-	Address  uint32 `toml:"address"`
-	Length   int    `toml:"length"`
-	Encoding string `toml:"encoding"` // "bcd" | "binary"
-	Order    string `toml:"order"`    // "little" | "big"
+	Address    uint32 `toml:"address"`
+	Length     int    `toml:"length"`
+	Encoding   string `toml:"encoding"`   // "bcd" | "binary" | "digits"
+	Order      string `toml:"order"`      // "little" | "big"
+	Multiplier int    `toml:"multiplier"` // scale factor applied after decode (e.g. 10 when game stores score/10)
+}
+
+// Decode reads the score from raw memory bytes using this Score's encoding,
+// byte order, and multiplier. A zero multiplier (unset) is treated as 1, so
+// directly-constructed Scores that skip Validate still decode correctly.
+func (s Score) Decode(raw []byte) (uint32, error) {
+	v, err := decode.Score(raw, s.Encoding, s.Order)
+	if err != nil {
+		return 0, err
+	}
+	m := s.Multiplier
+	if m == 0 {
+		m = 1
+	}
+	return v * uint32(m), nil
 }
 
 // Tier maps a score bracket [Min, Max] to a ticket count.
@@ -97,14 +114,24 @@ func (g *Game) Validate() error {
 	if g.Match == "" {
 		return fmt.Errorf("match is required")
 	}
-	if g.Score.Length < 1 || g.Score.Length > 4 {
-		return fmt.Errorf("score length must be 1-4 bytes, got %d", g.Score.Length)
+	if g.Score.Encoding != "bcd" && g.Score.Encoding != "binary" && g.Score.Encoding != "digits" {
+		return fmt.Errorf("score encoding must be \"bcd\", \"binary\", or \"digits\", got %q", g.Score.Encoding)
 	}
-	if g.Score.Encoding != "bcd" && g.Score.Encoding != "binary" {
-		return fmt.Errorf("score encoding must be \"bcd\" or \"binary\", got %q", g.Score.Encoding)
+	maxLen := 4
+	if g.Score.Encoding == "digits" {
+		maxLen = 9
+	}
+	if g.Score.Length < 1 || g.Score.Length > maxLen {
+		return fmt.Errorf("score length must be 1-%d bytes for %q encoding, got %d", maxLen, g.Score.Encoding, g.Score.Length)
 	}
 	if g.Score.Order != "little" && g.Score.Order != "big" {
 		return fmt.Errorf("score order must be \"little\" or \"big\", got %q", g.Score.Order)
+	}
+	if g.Score.Multiplier == 0 {
+		g.Score.Multiplier = 1
+	}
+	if g.Score.Multiplier < 1 {
+		return fmt.Errorf("score multiplier must be positive, got %d", g.Score.Multiplier)
 	}
 	if len(g.PlayingWhen) == 0 || len(g.GameOverWhen) == 0 {
 		return fmt.Errorf("playing_when and game_over_when must each have at least one condition")

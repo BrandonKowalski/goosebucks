@@ -21,6 +21,11 @@ func TestScore(t *testing.T) {
 		{"unknown encoding", []byte{0x01}, "hex", "little", 0, true},
 		{"unknown order", []byte{0x01}, "binary", "msb", 0, true},
 		{"four byte binary", []byte{0x00, 0x00, 0x12, 0x34}, "binary", "big", 0x1234, false},
+		{"digits little", []byte{0x06, 0x05, 0x04}, "digits", "little", 456, false},
+		{"digits big", []byte{0x04, 0x05, 0x06}, "digits", "big", 456, false},
+		{"digits six bytes little (pacman style)", []byte{0x06, 0x05, 0x04, 0x02, 0x00, 0x00}, "digits", "little", 2456, false},
+		{"digits nine max", []byte{9, 9, 9, 9, 9, 9, 9, 9, 9}, "digits", "big", 999999999, false},
+		{"digits invalid byte", []byte{0x0A}, "digits", "little", 0, true},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

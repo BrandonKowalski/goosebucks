@@ -3,8 +3,9 @@ package decode
 
 import "fmt"
 
-// Score decodes raw bytes into a score. encoding is "bcd" or "binary";
-// order is "little" or "big" (byte order in memory).
+// Score decodes raw bytes into a score. encoding is "bcd", "binary", or
+// "digits" (one decimal digit per byte, low nibble); order is "little" or
+// "big" (byte order in memory).
 func Score(b []byte, encoding, order string) (uint32, error) {
 	buf := make([]byte, len(b))
 	copy(buf, b)
@@ -33,6 +34,15 @@ func Score(b []byte, encoding, order string) (uint32, error) {
 				return 0, fmt.Errorf("invalid BCD byte 0x%02X", by)
 			}
 			v = v*100 + uint32(hi)*10 + uint32(lo)
+		}
+		return v, nil
+	case "digits":
+		var v uint32
+		for _, by := range buf {
+			if by > 9 {
+				return 0, fmt.Errorf("invalid digit byte 0x%02X", by)
+			}
+			v = v*10 + uint32(by)
 		}
 		return v, nil
 	default:

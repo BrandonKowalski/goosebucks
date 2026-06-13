@@ -120,6 +120,9 @@ func TestValidateRejects(t *testing.T) {
 		{"tier after max-uint32 tier", func(g *Game) {
 			g.Payout.Tiers = []Tier{{Min: 0, Max: 4294967295, Tickets: 1}, {Min: 0, Max: 100, Tickets: 2}}
 		}},
+		{"binary too long", func(g *Game) { g.Score.Encoding = "binary"; g.Score.Length = 6 }},
+		{"digits too long", func(g *Game) { g.Score.Encoding = "digits"; g.Score.Length = 10 }},
+		{"negative multiplier", func(g *Game) { g.Score.Multiplier = -2 }},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -166,6 +169,39 @@ func TestValidateAcceptsMaxUint32FinalTier(t *testing.T) {
 	}
 	if err := g.Validate(); err != nil {
 		t.Fatalf("Validate() rejected valid MaxUint32 final tier: %v", err)
+	}
+}
+
+func TestValidateAcceptsDigits(t *testing.T) {
+	g := Game{
+		Name:  "G",
+		Match: "g",
+		Score: Score{Address: 0x0070, Length: 6, Encoding: "digits", Order: "little"},
+		PlayingWhen:  []Condition{{Address: 0x0067, Op: "==", Value: 0}},
+		GameOverWhen: []Condition{{Address: 0x0067, Op: "==", Value: 0}},
+		Payout:       Payout{Tiers: []Tier{{Min: 0, Max: 999, Tickets: 1}}},
+	}
+	if err := g.Validate(); err != nil {
+		t.Fatalf("Validate() rejected valid digits game: %v", err)
+	}
+	if g.Score.Multiplier != 1 {
+		t.Errorf("multiplier default = %d, want 1", g.Score.Multiplier)
+	}
+}
+
+func TestScoreDecodeMultiplier(t *testing.T) {
+	s := Score{Encoding: "digits", Order: "little", Length: 6, Multiplier: 10}
+	got, err := s.Decode([]byte{0x06, 0x05, 0x04, 0x02, 0x00, 0x00})
+	if err != nil {
+		t.Fatalf("Decode error: %v", err)
+	}
+	if got != 24560 { // 2456 * 10
+		t.Errorf("Decode = %d, want 24560", got)
+	}
+	// zero multiplier (unset) behaves as 1
+	s0 := Score{Encoding: "bcd", Order: "little", Length: 3}
+	if got, _ := s0.Decode([]byte{0x34, 0x12, 0x00}); got != 1234 {
+		t.Errorf("Decode with zero multiplier = %d, want 1234", got)
 	}
 }
 

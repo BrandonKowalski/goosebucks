@@ -8,7 +8,6 @@ import (
 	"strings"
 
 	"goosebucks/config"
-	"goosebucks/decode"
 	"goosebucks/payout"
 	"goosebucks/retroarch"
 )
@@ -165,7 +164,7 @@ func (w *Watcher) logSnapshot(game *config.Game, playing, gameOver bool) {
 	case err != nil:
 		scorePart = fmt.Sprintf("score=? (read error: %v)", err)
 	default:
-		if score, derr := decode.Score(raw, game.Score.Encoding, game.Score.Order); derr != nil {
+		if score, derr := game.Score.Decode(raw); derr != nil {
 			scorePart = fmt.Sprintf("score=? raw=% x (decode error: %v)", raw, derr)
 		} else {
 			scorePart = fmt.Sprintf("score=%d raw=% x", score, raw)
@@ -217,7 +216,7 @@ func (w *Watcher) handleGameOver(game *config.Game) {
 		log.Printf("ERROR: could not read score for %s, skipping payout: %v", game.Name, err)
 		return
 	}
-	score, err := decode.Score(raw, game.Score.Encoding, game.Score.Order)
+	score, err := game.Score.Decode(raw)
 	if err != nil {
 		log.Printf("ERROR: could not decode score for %s, skipping payout: %v", game.Name, err)
 		return
