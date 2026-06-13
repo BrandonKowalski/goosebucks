@@ -1,0 +1,56 @@
+# Galaga (NES). TEMPLATE — no public RAM map was found, so EVERY address below
+# is a PLACEHOLDER ($0000). Do NOT run this live until you've filled them in.
+#
+# Fill with `-dry-run -verbose`:
+#   - score: watch which bytes track your on-screen score. Galaga scores end in
+#     0, so it is almost certainly digit-per-byte with multiplier 10 — adjust
+#     length / order to match the raw= bytes you observe.
+#   - lives/game-over: watch which byte drops as you lose fighters, hitting 0
+#     at game over.
+# Galaga has an attract-mode demo and a per-stage challenge round — make sure
+# playing_when only matches real credited play, not the demo.
+name = "Galaga (NES)"
+match = "galaga"
+
+[score]
+address = 0x0000
+length = 6
+encoding = "digits"
+order = "little"
+multiplier = 10
+
+[[playing_when]]
+address = 0x0000
+op = ">"
+value = 0x00
+
+[[game_over_when]]
+address = 0x0000
+op = "=="
+value = 0x00
+
+# Galaga scores climb into the tens/hundreds of thousands. Tune to taste.
+[[payout.tiers]]
+min = 0
+max = 9999
+tickets = 1
+
+[[payout.tiers]]
+min = 10000
+max = 29999
+tickets = 3
+
+[[payout.tiers]]
+min = 30000
+max = 69999
+tickets = 6
+
+[[payout.tiers]]
+min = 70000
+max = 149999
+tickets = 12
+
+[[payout.tiers]]
+min = 150000
+max = 9999999
+tickets = 25

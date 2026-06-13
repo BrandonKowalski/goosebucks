@@ -1,0 +1,49 @@
+# Balloon Fight (NES).
+# Score address is from the Data Crystal RAM map ($0003, six digit-bytes,
+# ones digit always 0 → multiplier 10). The map does NOT document a lives or
+# game-over address, so the conditions below are PLACEHOLDERS.
+#
+# VALIDATE with `-dry-run -verbose`: confirm raw= tracks the score, then watch
+# which byte drops as you lose balloons/lives and reaches 0 at game over —
+# put that address in playing_when / game_over_when below.
+name = "Balloon Fight (NES)"
+match = "balloon fight"
+
+[score]
+address = 0x0003
+length = 6
+encoding = "digits"
+order = "little"
+multiplier = 10
+
+# PLACEHOLDER lives/game-over address ($0000) — REPLACE after validating.
+[[playing_when]]
+address = 0x0000
+op = ">"
+value = 0x00
+
+[[game_over_when]]
+address = 0x0000
+op = "=="
+value = 0x00
+
+# Balloon Fight scores are lower than the maze/shooter games. Tune to taste.
+[[payout.tiers]]
+min = 0
+max = 1999
+tickets = 1
+
+[[payout.tiers]]
+min = 2000
+max = 9999
+tickets = 3
+
+[[payout.tiers]]
+min = 10000
+max = 29999
+tickets = 6
+
+[[payout.tiers]]
+min = 30000
+max = 999999
+tickets = 12

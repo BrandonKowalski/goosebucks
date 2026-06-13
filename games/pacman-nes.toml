@@ -1,0 +1,61 @@
+# Pac-Man (NES).
+# Score/lives addresses are from the Data Crystal RAM map for the Famicom Disk
+# System build. The NES CART version (Tengen / Namco) may use different
+# addresses, so VALIDATE with `-dry-run -verbose` before any live run: watch
+# raw= track the on-screen score, and watch lives during the attract-mode demo
+# vs. real play.
+#
+# NOTE: the match string "pac-man" also matches "Ms. Pac-Man" (different
+# addresses). Load only one Pac-Man config at a time.
+name = "Pac-Man (NES)"
+match = "pac-man"
+
+# Score is stored one decimal digit per byte, least-significant digit first,
+# with the ones digit omitted (always 0) — hence multiplier = 10.
+[score]
+address = 0x0070
+length = 6
+encoding = "digits"
+order = "little"
+multiplier = 10
+
+# Lives counter ($0067): "playing" = at least one life, "game over" = zero.
+# VALIDATE: confirm $0067 reads 0 during the attract-mode demo — otherwise the
+# demo can look like real play and the machine could pay itself. If the demo
+# shows lives, find an in-credit/started flag and use that for playing_when.
+[[playing_when]]
+address = 0x0067
+op = ">"
+value = 0x00
+
+[[game_over_when]]
+address = 0x0067
+op = "=="
+value = 0x00
+
+# Pac-Man scores run to tens/hundreds of thousands (perfect game 3,333,360).
+# Tune these brackets to taste.
+[[payout.tiers]]
+min = 0
+max = 4999
+tickets = 1
+
+[[payout.tiers]]
+min = 5000
+max = 19999
+tickets = 3
+
+[[payout.tiers]]
+min = 20000
+max = 49999
+tickets = 6
+
+[[payout.tiers]]
+min = 50000
+max = 99999
+tickets = 12
+
+[[payout.tiers]]
+min = 100000
+max = 9999999
+tickets = 25
