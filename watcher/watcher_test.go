@@ -41,9 +41,9 @@ func (f *fakeDisp) Enqueue(tickets int) { f.payouts = append(f.payouts, tickets)
 
 func testGame() config.Game {
 	return config.Game{
-		Name:  "Testris",
-		Match: "testris",
-		Score: config.Score{Address: 0xC0A0, Length: 3, Encoding: "bcd", Order: "little"},
+		Name:         "Testris",
+		Match:        "testris",
+		Score:        config.Score{Address: 0xC0A0, Length: 3, Encoding: "bcd", Order: "little"},
 		PlayingWhen:  []config.Condition{{Address: 0xFFE1, Op: "==", Value: 0x00}},
 		GameOverWhen: []config.Condition{{Address: 0xFFE1, Op: "==", Value: 0x0D}},
 		Payout: config.Payout{Tiers: []config.Tier{

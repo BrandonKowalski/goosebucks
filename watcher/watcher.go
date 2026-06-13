@@ -51,11 +51,11 @@ type Dispenser interface {
 }
 
 type Watcher struct {
-	games []config.Game
-	emu        Emulator
-	disp       Dispenser
-	state      State
-	current    *config.Game
+	games   []config.Game
+	emu     Emulator
+	disp    Dispenser
+	state   State
+	current *config.Game
 	// loggedUnknown suppresses per-tick logging of the same unmatched ROM.
 	loggedUnknown string
 }

@@ -2,13 +2,23 @@
 package dispenser
 
 import (
+	"errors"
 	"fmt"
+	"io"
 	"log"
 	"net/http"
 	"net/url"
 	"strconv"
 	"time"
 )
+
+// permanentError marks an HTTP status that will never succeed on retry
+// (e.g. a misconfigured URL). deliver() drops the payout instead of looping.
+type permanentError struct{ status int }
+
+func (e *permanentError) Error() string {
+	return fmt.Sprintf("ticket machine returned status %d (not retryable)", e.status)
+}
 
 type Client struct {
 	baseURL    string
@@ -62,6 +72,11 @@ func (c *Client) deliver(done <-chan struct{}, tickets int) {
 			log.Printf("dispensed %d ticket(s)", tickets)
 			return
 		}
+		var perm *permanentError
+		if errors.As(err, &perm) {
+			log.Printf("ERROR: dropping %d ticket(s), permanent failure: %v", tickets, err)
+			return
+		}
 		log.Printf("dispense of %d ticket(s) failed (%v), retrying in %s", tickets, err, delay)
 		select {
 		case <-done:
@@ -84,8 +99,14 @@ func (c *Client) post(tickets int) error {
 		return err
 	}
 	defer resp.Body.Close()
-	if resp.StatusCode != http.StatusOK {
+	io.Copy(io.Discard, resp.Body) // drain so the connection can be reused
+	if resp.StatusCode == http.StatusOK {
+		return nil
+	}
+	// 409 (machine busy) and 5xx (transient) are worth retrying; other
+	// 4xx (bad URL/request) will never succeed.
+	if resp.StatusCode == http.StatusConflict || resp.StatusCode >= 500 {
 		return fmt.Errorf("ticket machine returned status %d", resp.StatusCode)
 	}
-	return nil
+	return &permanentError{status: resp.StatusCode}
 }

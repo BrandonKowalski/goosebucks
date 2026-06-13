@@ -17,12 +17,12 @@ func TestTickets(t *testing.T) {
 		want  int
 	}{
 		{0, 1},
-		{999, 1},      // upper boundary of tier 1
-		{1000, 5},     // lower boundary of tier 2
+		{999, 1},  // upper boundary of tier 1
+		{1000, 5}, // lower boundary of tier 2
 		{4999, 5},
 		{5000, 12},
 		{19999, 12},
-		{20000, 12},   // above top tier -> top tier acts as cap
+		{20000, 12}, // above top tier -> top tier acts as cap
 		{4294967295, 12},
 	}
 	for _, tt := range tests {

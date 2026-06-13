@@ -107,3 +107,42 @@ func TestEnqueueIgnoresNonPositive(t *testing.T) {
 	default:
 	}
 }
+
+func TestDropsOnPermanentError(t *testing.T) {
+	var calls atomic.Int32
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		calls.Add(1)
+		http.Error(w, "not found", http.StatusNotFound)
+	}))
+	defer srv.Close()
+
+	c := New(srv.URL)
+	c.retryDelay = time.Millisecond
+	startClient(t, c)
+
+	c.Enqueue(4)
+	// Give it time to make its single attempt and any (wrong) retries.
+	time.Sleep(50 * time.Millisecond)
+	if got := calls.Load(); got != 1 {
+		t.Fatalf("permanent error caused %d attempts, want exactly 1 (no retry)", got)
+	}
+}
+
+func TestRetriesOn500(t *testing.T) {
+	var calls atomic.Int32
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if calls.Add(1) < 3 {
+			http.Error(w, "boom", http.StatusInternalServerError)
+			return
+		}
+		w.WriteHeader(http.StatusOK)
+	}))
+	defer srv.Close()
+
+	c := New(srv.URL)
+	c.retryDelay = time.Millisecond
+	startClient(t, c)
+
+	c.Enqueue(2)
+	waitFor(t, func() bool { return calls.Load() >= 3 }, "never retried 5xx to success")
+}

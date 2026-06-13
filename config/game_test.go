@@ -87,12 +87,12 @@ func TestLoadGamesMalformedTOML(t *testing.T) {
 func TestValidateRejects(t *testing.T) {
 	base := func() Game {
 		return Game{
-			Name:  "G",
-			Match: "g",
-			Score: Score{Address: 0xC0A0, Length: 3, Encoding: "bcd", Order: "little"},
+			Name:         "G",
+			Match:        "g",
+			Score:        Score{Address: 0xC0A0, Length: 3, Encoding: "bcd", Order: "little"},
 			PlayingWhen:  []Condition{{Address: 0xFFE1, Op: "==", Value: 0}},
 			GameOverWhen: []Condition{{Address: 0xFFE1, Op: "==", Value: 13}},
-			Payout: Payout{Tiers: []Tier{{Min: 0, Max: 999, Tickets: 1}}},
+			Payout:       Payout{Tiers: []Tier{{Min: 0, Max: 999, Tickets: 1}}},
 		}
 	}
 	tests := []struct {
@@ -134,9 +134,9 @@ func TestValidateRejects(t *testing.T) {
 
 func TestValidateSortsTiers(t *testing.T) {
 	g := Game{
-		Name:  "G",
-		Match: "g",
-		Score: Score{Address: 0xC0A0, Length: 1, Encoding: "binary", Order: "little"},
+		Name:         "G",
+		Match:        "g",
+		Score:        Score{Address: 0xC0A0, Length: 1, Encoding: "binary", Order: "little"},
 		PlayingWhen:  []Condition{{Address: 0xFFE1, Op: "==", Value: 0}},
 		GameOverWhen: []Condition{{Address: 0xFFE1, Op: "==", Value: 13}},
 		Payout: Payout{Tiers: []Tier{
@@ -154,9 +154,9 @@ func TestValidateSortsTiers(t *testing.T) {
 
 func TestValidateAcceptsMaxUint32FinalTier(t *testing.T) {
 	g := Game{
-		Name:  "G",
-		Match: "g",
-		Score: Score{Address: 0xC0A0, Length: 1, Encoding: "binary", Order: "little"},
+		Name:         "G",
+		Match:        "g",
+		Score:        Score{Address: 0xC0A0, Length: 1, Encoding: "binary", Order: "little"},
 		PlayingWhen:  []Condition{{Address: 0xFFE1, Op: "==", Value: 0}},
 		GameOverWhen: []Condition{{Address: 0xFFE1, Op: "==", Value: 13}},
 		Payout: Payout{Tiers: []Tier{
