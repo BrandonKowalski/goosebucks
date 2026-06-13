@@ -26,16 +26,30 @@ type Client struct {
 	queue      chan int
 	retryDelay time.Duration
 	maxDelay   time.Duration
+	dryRun     bool
 }
 
-func New(baseURL string) *Client {
-	return &Client{
+// Option configures a Client.
+type Option func(*Client)
+
+// WithDryRun makes the client log payouts instead of POSTing them — useful
+// for local testing without a real ticket machine.
+func WithDryRun() Option {
+	return func(c *Client) { c.dryRun = true }
+}
+
+func New(baseURL string, opts ...Option) *Client {
+	c := &Client{
 		baseURL:    baseURL,
 		http:       &http.Client{Timeout: 10 * time.Second},
 		queue:      make(chan int, 100),
 		retryDelay: time.Second,
 		maxDelay:   30 * time.Second,
 	}
+	for _, o := range opts {
+		o(c)
+	}
+	return c
 }
 
 // Enqueue adds a payout to the delivery queue. Non-positive counts are
@@ -65,6 +79,10 @@ func (c *Client) Run(done <-chan struct{}) {
 }
 
 func (c *Client) deliver(done <-chan struct{}, tickets int) {
+	if c.dryRun {
+		log.Printf("DRY RUN: would dispense %d ticket(s)", tickets)
+		return
+	}
 	delay := c.retryDelay
 	for {
 		err := c.post(tickets)

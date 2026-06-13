@@ -1,13 +1,35 @@
 package dispenser
 
 import (
+	"bytes"
+	"log"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
 )
+
+// safeBuf is a mutex-guarded buffer for capturing concurrent log output.
+type safeBuf struct {
+	mu  sync.Mutex
+	buf bytes.Buffer
+}
+
+func (s *safeBuf) Write(p []byte) (int, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.buf.Write(p)
+}
+
+func (s *safeBuf) String() string {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.buf.String()
+}
 
 // startClient runs c.Run in the background for the test's duration.
 func startClient(t *testing.T, c *Client) {
@@ -145,4 +167,26 @@ func TestRetriesOn500(t *testing.T) {
 
 	c.Enqueue(2)
 	waitFor(t, func() bool { return calls.Load() >= 3 }, "never retried 5xx to success")
+}
+
+func TestDryRunLogsInsteadOfPosting(t *testing.T) {
+	var buf safeBuf
+	log.SetOutput(&buf)
+	defer log.SetOutput(os.Stderr)
+
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		t.Errorf("dry run made an HTTP request: %s %s", r.Method, r.URL.Path)
+	}))
+	defer srv.Close()
+
+	c := New(srv.URL, WithDryRun())
+	c.retryDelay = time.Millisecond
+	startClient(t, c)
+
+	c.Enqueue(5)
+	waitFor(t, func() bool { return strings.Contains(buf.String(), "DRY RUN") }, "no dry-run log appeared")
+	time.Sleep(20 * time.Millisecond) // give any erroneous HTTP request a chance to land
+	if !strings.Contains(buf.String(), "would dispense 5 ticket(s)") {
+		t.Fatalf("dry-run log missing expected text: %q", buf.String())
+	}
 }
