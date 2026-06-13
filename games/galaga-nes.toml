@@ -1,5 +1,6 @@
-# Galaga (NES). TEMPLATE — no public RAM map was found, so EVERY address below
-# is a PLACEHOLDER ($0000). Do NOT run this live until you've filled them in.
+# Galaga: Demons of Death (NES, 1988). TEMPLATE — no public RAM map exists
+# (datacrystal has only a game-info page), so EVERY address below is a
+# PLACEHOLDER ($0000). Do NOT run this live until you've filled them in.
 #
 # Fill with `-dry-run -verbose`:
 #   - score: watch which bytes track your on-screen score. Galaga scores end in
@@ -9,7 +10,7 @@
 #     at game over.
 # Galaga has an attract-mode demo and a per-stage challenge round — make sure
 # playing_when only matches real credited play, not the demo.
-name = "Galaga (NES)"
+name = "Galaga: Demons of Death (NES)"
 match = "galaga"
 
 [score]
