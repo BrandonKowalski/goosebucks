@@ -78,3 +78,29 @@ func TestLoadMissingFile(t *testing.T) {
 		t.Fatal("expected error for missing file")
 	}
 }
+
+func TestLoadDryRunVerbose(t *testing.T) {
+	p := writeConfig(t, `
+ticket_machine_url = "http://10.0.0.5:8080"
+dry_run = true
+verbose = true
+`)
+	cfg, err := Load(p)
+	if err != nil {
+		t.Fatalf("Load() error = %v", err)
+	}
+	if !cfg.DryRun || !cfg.Verbose {
+		t.Fatalf("DryRun=%v Verbose=%v, want both true", cfg.DryRun, cfg.Verbose)
+	}
+}
+
+func TestLoadDryRunVerboseDefaultFalse(t *testing.T) {
+	p := writeConfig(t, `ticket_machine_url = "http://10.0.0.5:8080"`)
+	cfg, err := Load(p)
+	if err != nil {
+		t.Fatalf("Load() error = %v", err)
+	}
+	if cfg.DryRun || cfg.Verbose {
+		t.Fatalf("DryRun=%v Verbose=%v, want both false by default", cfg.DryRun, cfg.Verbose)
+	}
+}

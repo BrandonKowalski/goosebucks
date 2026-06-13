@@ -14,6 +14,32 @@ final score.
    machine Pi.
 4. `go build && ./goosebucks`
 
+## Testing locally
+
+Three ways, from least to most realistic:
+
+1. **Unit + integration tests** — `go test -race ./...`. Covers all logic plus
+   an end-to-end test wiring the real UDP client, watcher, and dispenser
+   through in-process fakes.
+
+2. **Against real RetroArch, no ticket machine** — RetroArch runs on macOS and
+   Linux. Set `network_cmd_enable = "true"` in `retroarch.cfg`, load Tetris
+   with the SameBoy core, then:
+
+       go build && ./goosebucks -dry-run -verbose
+
+   `-dry-run` logs `DRY RUN: would dispense N ticket(s)` instead of POSTing, so
+   no ticket machine is needed. `-verbose` logs the watched memory live
+   (`playing=… gameover=… score=N raw=…`) whenever it changes — this is also
+   how you confirm a game config's addresses are correct against the running
+   game.
+
+3. **Against the real ticket machine** — drop `-dry-run` and point
+   `ticket_machine_url` at the machine.
+
+Both toggles also have config equivalents (`dry_run`, `verbose` in
+`goosebucks.toml`); the flags override the config when passed.
+
 ## Adding a game
 
 Drop a TOML file in `games/`. See `games/tetris-gb.toml`: memory

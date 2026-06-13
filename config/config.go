@@ -12,6 +12,8 @@ type Config struct {
 	TicketMachineURL string `toml:"ticket_machine_url"`
 	PollIntervalMS   int    `toml:"poll_interval_ms"`
 	GamesDir         string `toml:"games_dir"`
+	DryRun           bool   `toml:"dry_run"`
+	Verbose          bool   `toml:"verbose"`
 }
 
 // Load reads the config file, applying defaults for everything except

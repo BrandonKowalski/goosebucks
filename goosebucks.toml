@@ -7,3 +7,9 @@ ticket_machine_url = "http://192.168.1.50:8080"
 
 poll_interval_ms = 250
 games_dir = "./games"
+
+# Local testing toggles (also available as -dry-run / -verbose flags, which
+# override these). dry_run logs payouts instead of POSTing to the machine;
+# verbose logs live memory reads while a game is loaded.
+dry_run = false
+verbose = false
