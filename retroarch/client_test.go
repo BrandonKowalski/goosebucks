@@ -1,7 +1,10 @@
 package retroarch
 
 import (
+	"bytes"
+	"errors"
 	"net"
+	"os"
 	"strings"
 	"testing"
 	"time"
@@ -65,6 +68,15 @@ func TestGetStatusContentless(t *testing.T) {
 	}
 }
 
+func TestGetStatusBareReply(t *testing.T) {
+	c := newTestClient(t, map[string]string{
+		"GET_STATUS": "GET_STATUS",
+	})
+	if _, err := c.GetStatus(); err == nil {
+		t.Fatal("expected error for bare GET_STATUS reply")
+	}
+}
+
 func TestReadMemory(t *testing.T) {
 	c := newTestClient(t, map[string]string{
 		"READ_CORE_MEMORY c0a0 3": "READ_CORE_MEMORY c0a0 34 12 00",
@@ -74,10 +86,8 @@ func TestReadMemory(t *testing.T) {
 		t.Fatalf("ReadMemory() error = %v", err)
 	}
 	want := []byte{0x34, 0x12, 0x00}
-	for i := range want {
-		if got[i] != want[i] {
-			t.Fatalf("ReadMemory() = %#v, want %#v", got, want)
-		}
+	if !bytes.Equal(got, want) {
+		t.Fatalf("ReadMemory() = %#v, want %#v", got, want)
 	}
 }
 
@@ -102,8 +112,12 @@ func TestReadMemoryShortReply(t *testing.T) {
 func TestTimeout(t *testing.T) {
 	c := newTestClient(t, map[string]string{}) // never replies
 	start := time.Now()
-	if _, err := c.GetStatus(); err == nil {
+	_, err := c.GetStatus()
+	if err == nil {
 		t.Fatal("expected timeout error")
+	}
+	if !errors.Is(err, os.ErrDeadlineExceeded) {
+		t.Fatalf("error %v is not a deadline error", err)
 	}
 	if time.Since(start) > time.Second {
 		t.Fatal("timeout took too long")

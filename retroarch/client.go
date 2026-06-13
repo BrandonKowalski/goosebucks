@@ -15,11 +15,13 @@ type Status struct {
 	Content string // "system,name,crc32=xxxx" ("" when contentless)
 }
 
+// Client issues single-request commands to one RetroArch instance.
 type Client struct {
 	addr    string
 	timeout time.Duration
 }
 
+// New returns a client for the RetroArch network command interface at addr (host:port), using timeout per request.
 func New(addr string, timeout time.Duration) *Client {
 	return &Client{addr: addr, timeout: timeout}
 }
@@ -36,6 +38,7 @@ func (c *Client) request(cmd string) (string, error) {
 	if _, err := conn.Write([]byte(cmd)); err != nil {
 		return "", err
 	}
+	// Replies larger than this are truncated; fine for status lines and the small memory reads goosebucks does.
 	buf := make([]byte, 4096)
 	n, err := conn.Read(buf)
 	if err != nil {
@@ -49,11 +52,14 @@ func (c *Client) GetStatus() (Status, error) {
 	if err != nil {
 		return Status{}, err
 	}
-	rest, ok := strings.CutPrefix(reply, "GET_STATUS ")
+	rest, ok := strings.CutPrefix(reply, "GET_STATUS")
 	if !ok {
 		return Status{}, fmt.Errorf("unexpected GET_STATUS reply: %q", reply)
 	}
-	state, content, _ := strings.Cut(rest, " ")
+	state, content, _ := strings.Cut(strings.TrimPrefix(rest, " "), " ")
+	if state == "" {
+		return Status{}, fmt.Errorf("empty GET_STATUS reply: %q", reply)
+	}
 	return Status{State: state, Content: content}, nil
 }
 
@@ -68,6 +74,7 @@ func (c *Client) ReadMemory(addr uint32, n int) ([]byte, error) {
 	if len(fields) < 3 || fields[0] != "READ_CORE_MEMORY" {
 		return nil, fmt.Errorf("unexpected READ_CORE_MEMORY reply: %q", reply)
 	}
+	// "-1" is RetroArch's sentinel for a failed read (e.g. address not mapped).
 	if fields[2] == "-1" {
 		return nil, fmt.Errorf("read at %x failed: %s", addr, strings.Join(fields[3:], " "))
 	}
