@@ -1,6 +1,8 @@
-# Tetris (Game Boy, World rev). ADDRESSES ARE STARTING GUESSES from
-# community RAM maps (datacrystal) — validate on real hardware per the
-# plan's final task before trusting payouts.
+# Tetris (Game Boy, World rev).
+# Addresses validated on real hardware (2026-06-12) with the RetroArch
+# Gambatte core: score at 0xC0A0 (3-byte BCD, little-endian) tracks the
+# on-screen score, and the game-state byte at 0xFFE1 (HRAM) reads correctly.
+# Originally sourced from community RAM maps (datacrystal).
 name = "Tetris (Game Boy)"
 match = "tetris"
 

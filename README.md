@@ -8,8 +8,9 @@ final score.
 
 1. In `retroarch.cfg` on the gaming machine, set
    `network_cmd_enable = "true"` (UDP port 55355).
-2. Use a core that supports memory reads (SameBoy or Gambatte for
-   Game Boy).
+2. Use a core that supports memory reads. For Game Boy, **Gambatte** is
+   confirmed working for Tetris (it exposes both WRAM and the HRAM game-state
+   byte via `READ_CORE_MEMORY`); SameBoy also works.
 3. Edit `goosebucks.toml` — point `ticket_machine_url` at the ticket
    machine Pi.
 4. `go build && ./goosebucks`
@@ -24,7 +25,7 @@ Three ways, from least to most realistic:
 
 2. **Against real RetroArch, no ticket machine** — RetroArch runs on macOS and
    Linux. Set `network_cmd_enable = "true"` in `retroarch.cfg`, load Tetris
-   with the SameBoy core, then:
+   with the Gambatte core, then:
 
        go build && ./goosebucks -dry-run -verbose
 
