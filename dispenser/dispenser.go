@@ -65,6 +65,7 @@ func (c *Client) deliver(done <-chan struct{}, tickets int) {
 		log.Printf("dispense of %d ticket(s) failed (%v), retrying in %s", tickets, err, delay)
 		select {
 		case <-done:
+			log.Printf("shutting down, abandoning payout of %d ticket(s)", tickets)
 			return
 		case <-time.After(delay):
 		}

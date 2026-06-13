@@ -3,6 +3,7 @@ package dispenser
 import (
 	"net/http"
 	"net/http/httptest"
+	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -67,11 +68,12 @@ func TestRetriesOn409(t *testing.T) {
 }
 
 func TestQueueOrder(t *testing.T) {
-	var mu []string
-	var seen atomic.Int32
+	var mu sync.Mutex
+	var got []string
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		mu = append(mu, r.FormValue("tickets")) // serialized: Run drains one at a time
-		seen.Add(1)
+		mu.Lock()
+		got = append(got, r.FormValue("tickets"))
+		mu.Unlock()
 		w.WriteHeader(http.StatusOK)
 	}))
 	defer srv.Close()
@@ -83,9 +85,15 @@ func TestQueueOrder(t *testing.T) {
 	c.Enqueue(3)
 	startClient(t, c)
 
-	waitFor(t, func() bool { return seen.Load() == 3 }, "queue never drained")
-	if mu[0] != "1" || mu[1] != "2" || mu[2] != "3" {
-		t.Fatalf("payout order = %v, want [1 2 3]", mu)
+	waitFor(t, func() bool {
+		mu.Lock()
+		defer mu.Unlock()
+		return len(got) == 3
+	}, "queue never drained")
+	mu.Lock()
+	defer mu.Unlock()
+	if got[0] != "1" || got[1] != "2" || got[2] != "3" {
+		t.Fatalf("payout order = %v, want [1 2 3]", got)
 	}
 }
 
