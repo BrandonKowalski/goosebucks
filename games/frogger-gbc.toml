@@ -1,0 +1,49 @@
+# Frogger (Game Boy Color, 1998, Majesco). Runs on your existing Gambatte core.
+# This is the Frogger that DOES exist on a Nintendo handheld — there was never
+# an official NES release.
+#
+# TEMPLATE — no documented RAM map, so the addresses below are PLACEHOLDERS in
+# Game Boy WRAM ($C000-$DFFF). Fill with `-dry-run -verbose` / -probe. On
+# Gambatte the score shows up in raw= almost immediately.
+name = "Frogger (GBC)"
+match = "frogger"
+
+[score]
+address = 0xC000  # PLACEHOLDER — replace with the real score address
+length = 5
+encoding = "digits"  # confirm from raw= (digits / bcd / binary)
+order = "little"     # confirm from raw=
+multiplier = 10      # Frogger scores end in 0; set to 1 if raw= shows otherwise
+
+# PLACEHOLDER game-state / lives. Find the byte steady during play that flips
+# at game over (out of frogs) — same hunt as Balloon Fight's $00E0.
+[[playing_when]]
+address = 0xC000  # PLACEHOLDER
+op = ">"
+value = 0x00
+
+[[game_over_when]]
+address = 0xC000  # PLACEHOLDER
+op = "=="
+value = 0x00
+
+# Frogger scoring is modest. Tune to taste.
+[[payout.tiers]]
+min = 0
+max = 1999
+tickets = 1
+
+[[payout.tiers]]
+min = 2000
+max = 4999
+tickets = 3
+
+[[payout.tiers]]
+min = 5000
+max = 14999
+tickets = 6
+
+[[payout.tiers]]
+min = 15000
+max = 999999
+tickets = 12

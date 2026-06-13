@@ -1,0 +1,63 @@
+# Pokémon Pinball (Game Boy Color, 1999). Runs on your existing Gambatte core.
+# TEMPLATE — datacrystal's RAM map is a stub (no score documented), so the
+# addresses below are PLACEHOLDERS in Game Boy WRAM ($C000-$DFFF). Fill them
+# with `-dry-run -verbose` (or -probe), same as Balloon Fight.
+#
+# Pinball is the ideal ticket game: pure score, game over when you drain your
+# last ball.
+#
+# SCORE SIZE NOTE: Pokémon Pinball scores climb into the hundreds of millions
+# and beyond — past goosebucks' uint32 ceiling (~4.29e9). Once you see the
+# score bytes in raw=, we point `address` at the HIGH-order digits and read a
+# window that stays under the ceiling, so a monster score still pays the top
+# tier instead of erroring. Encoding/length/order are a guess until then (GB
+# pinball scores are usually packed BCD).
+name = "Pokémon Pinball (GBC)"
+match = "pokemon pinball"
+
+[score]
+address = 0xC000  # PLACEHOLDER — replace with the real score address
+length = 4
+encoding = "bcd"  # confirm from raw= (bcd / digits / binary)
+order = "little"  # confirm from raw=
+multiplier = 1
+
+# PLACEHOLDER game-state / ball-count. Find the byte that holds steady while a
+# ball is in play and flips when you drain your last ball — like Balloon
+# Fight's $00E0. (Ball ID is documented at $D47E; a balls-remaining counter is
+# probably nearby, so probe around there: -probe '$D470-$D4A0'.)
+[[playing_when]]
+address = 0xC000  # PLACEHOLDER
+op = ">"
+value = 0x00
+
+[[game_over_when]]
+address = 0xC000  # PLACEHOLDER
+op = "=="
+value = 0x00
+
+# Starter tiers in plain score units — tune once the real magnitude is known.
+[[payout.tiers]]
+min = 0
+max = 999999
+tickets = 1
+
+[[payout.tiers]]
+min = 1000000
+max = 9999999
+tickets = 3
+
+[[payout.tiers]]
+min = 10000000
+max = 49999999
+tickets = 6
+
+[[payout.tiers]]
+min = 50000000
+max = 199999999
+tickets = 12
+
+[[payout.tiers]]
+min = 200000000
+max = 4294967295
+tickets = 25
