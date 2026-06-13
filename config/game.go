@@ -4,6 +4,7 @@ package config
 
 import (
 	"fmt"
+	"math"
 	"path/filepath"
 	"sort"
 
@@ -48,6 +49,7 @@ type Tier struct {
 	Tickets int    `toml:"tickets"`
 }
 
+// Payout holds the tier table mapping score brackets to ticket counts.
 type Payout struct {
 	Tiers []Tier `toml:"tiers"`
 }
@@ -89,8 +91,11 @@ func LoadGames(dir string) ([]Game, error) {
 // Tiers must be contiguous starting at 0; scores above the top tier's
 // max pay the top tier.
 func (g *Game) Validate() error {
-	if g.Name == "" || g.Match == "" {
-		return fmt.Errorf("name and match are required")
+	if g.Name == "" {
+		return fmt.Errorf("name is required")
+	}
+	if g.Match == "" {
+		return fmt.Errorf("match is required")
 	}
 	if g.Score.Length < 1 || g.Score.Length > 4 {
 		return fmt.Errorf("score length must be 1-4 bytes, got %d", g.Score.Length)
@@ -104,12 +109,13 @@ func (g *Game) Validate() error {
 	if len(g.PlayingWhen) == 0 || len(g.GameOverWhen) == 0 {
 		return fmt.Errorf("playing_when and game_over_when must each have at least one condition")
 	}
-	all := append(append([]Condition{}, g.PlayingWhen...), g.GameOverWhen...)
-	for _, c := range all {
-		switch c.Op {
-		case "==", "!=", "<", ">":
-		default:
-			return fmt.Errorf("invalid condition op %q", c.Op)
+	for _, conds := range [][]Condition{g.PlayingWhen, g.GameOverWhen} {
+		for _, c := range conds {
+			switch c.Op {
+			case "==", "!=", "<", ">":
+			default:
+				return fmt.Errorf("invalid condition op %q", c.Op)
+			}
 		}
 	}
 	tiers := g.Payout.Tiers
@@ -129,8 +135,14 @@ func (g *Game) Validate() error {
 		if t.Tickets < 0 {
 			return fmt.Errorf("tier min=%d: negative tickets", t.Min)
 		}
-		if i > 0 && t.Min != sorted[i-1].Max+1 {
-			return fmt.Errorf("tiers must be contiguous: gap or overlap at min=%d", t.Min)
+		if i > 0 {
+			prev := sorted[i-1]
+			if prev.Max == math.MaxUint32 {
+				return fmt.Errorf("tier min=%d: previous tier already covers up to MaxUint32", t.Min)
+			}
+			if t.Min != prev.Max+1 {
+				return fmt.Errorf("tiers must be contiguous: gap or overlap at min=%d", t.Min)
+			}
 		}
 	}
 	g.Payout.Tiers = sorted

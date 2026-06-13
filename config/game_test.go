@@ -76,6 +76,14 @@ func TestLoadGamesEmptyDir(t *testing.T) {
 	}
 }
 
+func TestLoadGamesMalformedTOML(t *testing.T) {
+	dir := t.TempDir()
+	writeGame(t, dir, "broken.toml", "name = [unclosed")
+	if _, err := LoadGames(dir); err == nil {
+		t.Fatal("expected error for malformed TOML")
+	}
+}
+
 func TestValidateRejects(t *testing.T) {
 	base := func() Game {
 		return Game{
@@ -107,6 +115,11 @@ func TestValidateRejects(t *testing.T) {
 		}},
 		{"max below min", func(g *Game) { g.Payout.Tiers = []Tier{{Min: 0, Max: 0, Tickets: 1}, {Min: 1, Max: 0, Tickets: 2}} }},
 		{"negative tickets", func(g *Game) { g.Payout.Tiers = []Tier{{Min: 0, Max: 9, Tickets: -1}} }},
+		{"missing match", func(g *Game) { g.Match = "" }},
+		{"zero length", func(g *Game) { g.Score.Length = 0 }},
+		{"tier after max-uint32 tier", func(g *Game) {
+			g.Payout.Tiers = []Tier{{Min: 0, Max: 4294967295, Tickets: 1}, {Min: 0, Max: 100, Tickets: 2}}
+		}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
