@@ -1,0 +1,138 @@
+// Package config loads the top-level goosebucks config and per-game
+// TOML definitions.
+package config
+
+import (
+	"fmt"
+	"path/filepath"
+	"sort"
+
+	"github.com/BurntSushi/toml"
+)
+
+// Condition is one memory comparison; a condition group is satisfied
+// when every condition in it is true (AND).
+type Condition struct {
+	Address uint32 `toml:"address"`
+	Op      string `toml:"op"` // "==", "!=", "<", ">"
+	Value   byte   `toml:"value"`
+}
+
+// Eval reports whether the byte read from Address satisfies the condition.
+func (c Condition) Eval(b byte) bool {
+	switch c.Op {
+	case "==":
+		return b == c.Value
+	case "!=":
+		return b != c.Value
+	case "<":
+		return b < c.Value
+	case ">":
+		return b > c.Value
+	}
+	return false
+}
+
+// Score describes where and how the score lives in memory.
+type Score struct {
+	Address  uint32 `toml:"address"`
+	Length   int    `toml:"length"`
+	Encoding string `toml:"encoding"` // "bcd" | "binary"
+	Order    string `toml:"order"`    // "little" | "big"
+}
+
+// Tier maps a score bracket [Min, Max] to a ticket count.
+type Tier struct {
+	Min     uint32 `toml:"min"`
+	Max     uint32 `toml:"max"`
+	Tickets int    `toml:"tickets"`
+}
+
+type Payout struct {
+	Tiers []Tier `toml:"tiers"`
+}
+
+// Game is one game definition loaded from games/*.toml.
+type Game struct {
+	Name         string      `toml:"name"`
+	Match        string      `toml:"match"`
+	Score        Score       `toml:"score"`
+	PlayingWhen  []Condition `toml:"playing_when"`
+	GameOverWhen []Condition `toml:"game_over_when"`
+	Payout       Payout      `toml:"payout"`
+}
+
+// LoadGames loads and validates every *.toml in dir.
+func LoadGames(dir string) ([]Game, error) {
+	paths, err := filepath.Glob(filepath.Join(dir, "*.toml"))
+	if err != nil {
+		return nil, err
+	}
+	if len(paths) == 0 {
+		return nil, fmt.Errorf("no game definitions (*.toml) found in %s", dir)
+	}
+	var games []Game
+	for _, p := range paths {
+		var g Game
+		if _, err := toml.DecodeFile(p, &g); err != nil {
+			return nil, fmt.Errorf("%s: %w", p, err)
+		}
+		if err := g.Validate(); err != nil {
+			return nil, fmt.Errorf("%s: %w", p, err)
+		}
+		games = append(games, g)
+	}
+	return games, nil
+}
+
+// Validate checks the definition and normalizes it (sorts tiers).
+// Tiers must be contiguous starting at 0; scores above the top tier's
+// max pay the top tier.
+func (g *Game) Validate() error {
+	if g.Name == "" || g.Match == "" {
+		return fmt.Errorf("name and match are required")
+	}
+	if g.Score.Length < 1 || g.Score.Length > 4 {
+		return fmt.Errorf("score length must be 1-4 bytes, got %d", g.Score.Length)
+	}
+	if g.Score.Encoding != "bcd" && g.Score.Encoding != "binary" {
+		return fmt.Errorf("score encoding must be \"bcd\" or \"binary\", got %q", g.Score.Encoding)
+	}
+	if g.Score.Order != "little" && g.Score.Order != "big" {
+		return fmt.Errorf("score order must be \"little\" or \"big\", got %q", g.Score.Order)
+	}
+	if len(g.PlayingWhen) == 0 || len(g.GameOverWhen) == 0 {
+		return fmt.Errorf("playing_when and game_over_when must each have at least one condition")
+	}
+	all := append(append([]Condition{}, g.PlayingWhen...), g.GameOverWhen...)
+	for _, c := range all {
+		switch c.Op {
+		case "==", "!=", "<", ">":
+		default:
+			return fmt.Errorf("invalid condition op %q", c.Op)
+		}
+	}
+	tiers := g.Payout.Tiers
+	if len(tiers) == 0 {
+		return fmt.Errorf("at least one payout tier is required")
+	}
+	sorted := make([]Tier, len(tiers))
+	copy(sorted, tiers)
+	sort.Slice(sorted, func(i, j int) bool { return sorted[i].Min < sorted[j].Min })
+	if sorted[0].Min != 0 {
+		return fmt.Errorf("payout tiers must start at min = 0")
+	}
+	for i, t := range sorted {
+		if t.Max < t.Min {
+			return fmt.Errorf("tier min=%d: max %d below min", t.Min, t.Max)
+		}
+		if t.Tickets < 0 {
+			return fmt.Errorf("tier min=%d: negative tickets", t.Min)
+		}
+		if i > 0 && t.Min != sorted[i-1].Max+1 {
+			return fmt.Errorf("tiers must be contiguous: gap or overlap at min=%d", t.Min)
+		}
+	}
+	g.Payout.Tiers = sorted
+	return nil
+}

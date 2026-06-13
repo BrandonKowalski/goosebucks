@@ -1,0 +1,163 @@
+package config
+
+import (
+	"os"
+	"path/filepath"
+	"testing"
+)
+
+const validGameTOML = `
+name = "Testris"
+match = "testris"
+
+[score]
+address = 0xC0A0
+length = 3
+encoding = "bcd"
+order = "little"
+
+[[playing_when]]
+address = 0xFFE1
+op = "=="
+value = 0x00
+
+[[game_over_when]]
+address = 0xFFE1
+op = "=="
+value = 0x0D
+
+[[payout.tiers]]
+min = 0
+max = 999
+tickets = 1
+
+[[payout.tiers]]
+min = 1000
+max = 9999
+tickets = 5
+`
+
+func writeGame(t *testing.T, dir, name, content string) {
+	t.Helper()
+	if err := os.WriteFile(filepath.Join(dir, name), []byte(content), 0644); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestLoadGamesValid(t *testing.T) {
+	dir := t.TempDir()
+	writeGame(t, dir, "testris.toml", validGameTOML)
+
+	games, err := LoadGames(dir)
+	if err != nil {
+		t.Fatalf("LoadGames() error = %v", err)
+	}
+	if len(games) != 1 {
+		t.Fatalf("got %d games, want 1", len(games))
+	}
+	g := games[0]
+	if g.Name != "Testris" || g.Match != "testris" {
+		t.Errorf("name/match = %q/%q", g.Name, g.Match)
+	}
+	if g.Score.Address != 0xC0A0 || g.Score.Length != 3 {
+		t.Errorf("score = %+v", g.Score)
+	}
+	if len(g.PlayingWhen) != 1 || g.PlayingWhen[0].Value != 0x00 {
+		t.Errorf("playing_when = %+v", g.PlayingWhen)
+	}
+	if len(g.Payout.Tiers) != 2 || g.Payout.Tiers[1].Tickets != 5 {
+		t.Errorf("tiers = %+v", g.Payout.Tiers)
+	}
+}
+
+func TestLoadGamesEmptyDir(t *testing.T) {
+	if _, err := LoadGames(t.TempDir()); err == nil {
+		t.Fatal("expected error for empty games dir")
+	}
+}
+
+func TestValidateRejects(t *testing.T) {
+	base := func() Game {
+		return Game{
+			Name:  "G",
+			Match: "g",
+			Score: Score{Address: 0xC0A0, Length: 3, Encoding: "bcd", Order: "little"},
+			PlayingWhen:  []Condition{{Address: 0xFFE1, Op: "==", Value: 0}},
+			GameOverWhen: []Condition{{Address: 0xFFE1, Op: "==", Value: 13}},
+			Payout: Payout{Tiers: []Tier{{Min: 0, Max: 999, Tickets: 1}}},
+		}
+	}
+	tests := []struct {
+		name   string
+		mutate func(*Game)
+	}{
+		{"missing name", func(g *Game) { g.Name = "" }},
+		{"bad encoding", func(g *Game) { g.Score.Encoding = "hex" }},
+		{"bad order", func(g *Game) { g.Score.Order = "middle" }},
+		{"bad length", func(g *Game) { g.Score.Length = 5 }},
+		{"bad op", func(g *Game) { g.PlayingWhen[0].Op = ">=" }},
+		{"no game over conditions", func(g *Game) { g.GameOverWhen = nil }},
+		{"no tiers", func(g *Game) { g.Payout.Tiers = nil }},
+		{"tiers not starting at 0", func(g *Game) { g.Payout.Tiers = []Tier{{Min: 5, Max: 10, Tickets: 1}} }},
+		{"tier gap", func(g *Game) {
+			g.Payout.Tiers = []Tier{{Min: 0, Max: 99, Tickets: 1}, {Min: 200, Max: 300, Tickets: 2}}
+		}},
+		{"tier overlap", func(g *Game) {
+			g.Payout.Tiers = []Tier{{Min: 0, Max: 99, Tickets: 1}, {Min: 50, Max: 300, Tickets: 2}}
+		}},
+		{"max below min", func(g *Game) { g.Payout.Tiers = []Tier{{Min: 0, Max: 0, Tickets: 1}, {Min: 1, Max: 0, Tickets: 2}} }},
+		{"negative tickets", func(g *Game) { g.Payout.Tiers = []Tier{{Min: 0, Max: 9, Tickets: -1}} }},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			g := base()
+			tt.mutate(&g)
+			if err := g.Validate(); err == nil {
+				t.Errorf("Validate() accepted invalid game")
+			}
+		})
+	}
+}
+
+func TestValidateSortsTiers(t *testing.T) {
+	g := Game{
+		Name:  "G",
+		Match: "g",
+		Score: Score{Address: 0xC0A0, Length: 1, Encoding: "binary", Order: "little"},
+		PlayingWhen:  []Condition{{Address: 0xFFE1, Op: "==", Value: 0}},
+		GameOverWhen: []Condition{{Address: 0xFFE1, Op: "==", Value: 13}},
+		Payout: Payout{Tiers: []Tier{
+			{Min: 100, Max: 999, Tickets: 5},
+			{Min: 0, Max: 99, Tickets: 1},
+		}},
+	}
+	if err := g.Validate(); err != nil {
+		t.Fatalf("Validate() error = %v", err)
+	}
+	if g.Payout.Tiers[0].Min != 0 {
+		t.Errorf("tiers not sorted: %+v", g.Payout.Tiers)
+	}
+}
+
+func TestConditionEval(t *testing.T) {
+	tests := []struct {
+		op    string
+		value byte
+		b     byte
+		want  bool
+	}{
+		{"==", 0x0D, 0x0D, true},
+		{"==", 0x0D, 0x00, false},
+		{"!=", 0x0D, 0x00, true},
+		{"<", 0x10, 0x05, true},
+		{"<", 0x10, 0x10, false},
+		{">", 0x10, 0x20, true},
+		{">", 0x10, 0x10, false},
+	}
+	for _, tt := range tests {
+		c := Condition{Op: tt.op, Value: tt.value}
+		if got := c.Eval(tt.b); got != tt.want {
+			t.Errorf("(%q value=%#x).Eval(%#x) = %v, want %v", tt.op, tt.value, tt.b, got, tt.want)
+		}
+	}
+}
