@@ -123,6 +123,8 @@ func TestValidateRejects(t *testing.T) {
 		{"binary too long", func(g *Game) { g.Score.Encoding = "binary"; g.Score.Length = 6 }},
 		{"digits too long", func(g *Game) { g.Score.Encoding = "digits"; g.Score.Length = 10 }},
 		{"negative multiplier", func(g *Game) { g.Score.Multiplier = -2 }},
+		{"multiplier overflow binary", func(g *Game) { g.Score.Encoding = "binary"; g.Score.Length = 4; g.Score.Multiplier = 2 }},
+		{"multiplier overflow digits", func(g *Game) { g.Score.Encoding = "digits"; g.Score.Length = 9; g.Score.Multiplier = 5 }},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

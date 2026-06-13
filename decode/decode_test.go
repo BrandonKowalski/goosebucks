@@ -26,6 +26,7 @@ func TestScore(t *testing.T) {
 		{"digits six bytes little (pacman style)", []byte{0x06, 0x05, 0x04, 0x02, 0x00, 0x00}, "digits", "little", 2456, false},
 		{"digits nine max", []byte{9, 9, 9, 9, 9, 9, 9, 9, 9}, "digits", "big", 999999999, false},
 		{"digits invalid byte", []byte{0x0A}, "digits", "little", 0, true},
+		{"digits too many bytes", []byte{1, 1, 1, 1, 1, 1, 1, 1, 1, 1}, "digits", "big", 0, true},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

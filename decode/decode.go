@@ -37,6 +37,9 @@ func Score(b []byte, encoding, order string) (uint32, error) {
 		}
 		return v, nil
 	case "digits":
+		if len(buf) > 9 {
+			return 0, fmt.Errorf("digits encoding supports at most 9 bytes, got %d", len(buf))
+		}
 		var v uint32
 		for _, by := range buf {
 			if by > 9 {

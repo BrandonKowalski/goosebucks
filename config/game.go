@@ -131,11 +131,16 @@ func (g *Game) Validate() error {
 	if g.Score.Order != "little" && g.Score.Order != "big" {
 		return fmt.Errorf("score order must be \"little\" or \"big\", got %q", g.Score.Order)
 	}
+	if g.Score.Multiplier < 0 {
+		return fmt.Errorf("score multiplier must be positive, got %d", g.Score.Multiplier)
+	}
 	if g.Score.Multiplier == 0 {
 		g.Score.Multiplier = 1
 	}
-	if g.Score.Multiplier < 1 {
-		return fmt.Errorf("score multiplier must be positive, got %d", g.Score.Multiplier)
+	maxRaw := maxRawScore(g.Score.Encoding, g.Score.Length)
+	if maxRaw*uint64(g.Score.Multiplier) > math.MaxUint32 {
+		return fmt.Errorf("score multiplier %d overflows uint32 for %q length %d (max raw value %d)",
+			g.Score.Multiplier, g.Score.Encoding, g.Score.Length, maxRaw)
 	}
 	if len(g.PlayingWhen) == 0 || len(g.GameOverWhen) == 0 {
 		return fmt.Errorf("playing_when and game_over_when must each have at least one condition")
@@ -178,4 +183,27 @@ func (g *Game) Validate() error {
 	}
 	g.Payout.Tiers = sorted
 	return nil
+}
+
+// maxRawScore returns the largest value the given encoding/length can decode
+// to, before any multiplier. Length is assumed already validated (binary/bcd
+// <= 4, digits <= 9), so the arithmetic stays within uint64.
+func maxRawScore(encoding string, length int) uint64 {
+	switch encoding {
+	case "binary":
+		return (uint64(1) << (8 * length)) - 1
+	case "bcd":
+		n := uint64(1)
+		for i := 0; i < 2*length; i++ {
+			n *= 10
+		}
+		return n - 1
+	case "digits":
+		n := uint64(1)
+		for i := 0; i < length; i++ {
+			n *= 10
+		}
+		return n - 1
+	}
+	return 0
 }
