@@ -152,6 +152,23 @@ func TestValidateSortsTiers(t *testing.T) {
 	}
 }
 
+func TestValidateAcceptsMaxUint32FinalTier(t *testing.T) {
+	g := Game{
+		Name:  "G",
+		Match: "g",
+		Score: Score{Address: 0xC0A0, Length: 1, Encoding: "binary", Order: "little"},
+		PlayingWhen:  []Condition{{Address: 0xFFE1, Op: "==", Value: 0}},
+		GameOverWhen: []Condition{{Address: 0xFFE1, Op: "==", Value: 13}},
+		Payout: Payout{Tiers: []Tier{
+			{Min: 0, Max: 99, Tickets: 1},
+			{Min: 100, Max: 4294967295, Tickets: 5},
+		}},
+	}
+	if err := g.Validate(); err != nil {
+		t.Fatalf("Validate() rejected valid MaxUint32 final tier: %v", err)
+	}
+}
+
 func TestConditionEval(t *testing.T) {
 	tests := []struct {
 		op    string
