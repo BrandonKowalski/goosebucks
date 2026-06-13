@@ -1,0 +1,9 @@
+# Where RetroArch's network command interface listens.
+# Requires network_cmd_enable = "true" in retroarch.cfg.
+retroarch_addr = "127.0.0.1:55355"
+
+# The ticket machine Pi.
+ticket_machine_url = "http://192.168.1.50:8080"
+
+poll_interval_ms = 250
+games_dir = "./games"

@@ -1,0 +1,42 @@
+# Tetris (Game Boy, World rev). ADDRESSES ARE STARTING GUESSES from
+# community RAM maps (datacrystal) — validate on real hardware per the
+# plan's final task before trusting payouts.
+name = "Tetris (Game Boy)"
+match = "tetris"
+
+[score]
+address = 0xC0A0
+length = 3
+encoding = "bcd"
+order = "little"
+
+# Game state byte. 0x00 = A-type gameplay; 0x0D = game over screen.
+[[playing_when]]
+address = 0xFFE1
+op = "=="
+value = 0x00
+
+[[game_over_when]]
+address = 0xFFE1
+op = "=="
+value = 0x0D
+
+[[payout.tiers]]
+min = 0
+max = 4999
+tickets = 1
+
+[[payout.tiers]]
+min = 5000
+max = 19999
+tickets = 5
+
+[[payout.tiers]]
+min = 20000
+max = 49999
+tickets = 12
+
+[[payout.tiers]]
+min = 50000
+max = 999999
+tickets = 25
