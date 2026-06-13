@@ -28,6 +28,9 @@ func main() {
 	flag.Visit(func(f *flag.Flag) {
 		switch f.Name {
 		case "dry-run":
+			if !*dryRun && cfg.DryRun {
+				log.Printf("WARNING: -dry-run=false overrides config dry_run=true; payouts will be LIVE")
+			}
 			cfg.DryRun = *dryRun
 		case "verbose":
 			cfg.Verbose = *verbose

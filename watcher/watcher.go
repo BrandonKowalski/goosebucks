@@ -108,6 +108,7 @@ func (w *Watcher) Tick() {
 		w.state = StateIdle
 		log.Printf("watching %s", game.Name)
 		w.loggedUnknown = ""
+		w.lastVerbose = ""
 	}
 
 	playing, err := w.evalConditions(game.PlayingWhen)
@@ -165,7 +166,7 @@ func (w *Watcher) logSnapshot(game *config.Game, playing, gameOver bool) {
 		scorePart = fmt.Sprintf("score=? (read error: %v)", err)
 	default:
 		if score, derr := decode.Score(raw, game.Score.Encoding, game.Score.Order); derr != nil {
-			scorePart = fmt.Sprintf("score=? raw=% x (decode error)", raw)
+			scorePart = fmt.Sprintf("score=? raw=% x (decode error: %v)", raw, derr)
 		} else {
 			scorePart = fmt.Sprintf("score=%d raw=% x", score, raw)
 		}

@@ -30,7 +30,7 @@ Three ways, from least to most realistic:
 
    `-dry-run` logs `DRY RUN: would dispense N ticket(s)` instead of POSTing, so
    no ticket machine is needed. `-verbose` logs the watched memory live
-   (`playing=… gameover=… score=N raw=…`) whenever it changes — this is also
+   (`[Game Name] playing=… gameover=… score=N raw=…`) whenever it changes — this is also
    how you confirm a game config's addresses are correct against the running
    game.
 
