@@ -53,10 +53,14 @@ func (s Score) Decode(raw []byte) (uint32, error) {
 		return 0, err
 	}
 	m := s.Multiplier
-	if m == 0 {
+	if m <= 0 {
 		m = 1
 	}
-	return v * uint32(m), nil
+	scaled := uint64(v) * uint64(m)
+	if scaled > math.MaxUint32 {
+		return 0, fmt.Errorf("score %d * multiplier %d overflows uint32", v, m)
+	}
+	return uint32(scaled), nil
 }
 
 // Tier maps a score bracket [Min, Max] to a ticket count.

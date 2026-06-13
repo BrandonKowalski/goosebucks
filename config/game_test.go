@@ -174,9 +174,9 @@ func TestValidateAcceptsMaxUint32FinalTier(t *testing.T) {
 
 func TestValidateAcceptsDigits(t *testing.T) {
 	g := Game{
-		Name:  "G",
-		Match: "g",
-		Score: Score{Address: 0x0070, Length: 6, Encoding: "digits", Order: "little"},
+		Name:         "G",
+		Match:        "g",
+		Score:        Score{Address: 0x0070, Length: 6, Encoding: "digits", Order: "little"},
 		PlayingWhen:  []Condition{{Address: 0x0067, Op: "==", Value: 0}},
 		GameOverWhen: []Condition{{Address: 0x0067, Op: "==", Value: 0}},
 		Payout:       Payout{Tiers: []Tier{{Min: 0, Max: 999, Tickets: 1}}},
@@ -202,6 +202,19 @@ func TestScoreDecodeMultiplier(t *testing.T) {
 	s0 := Score{Encoding: "bcd", Order: "little", Length: 3}
 	if got, _ := s0.Decode([]byte{0x34, 0x12, 0x00}); got != 1234 {
 		t.Errorf("Decode with zero multiplier = %d, want 1234", got)
+	}
+}
+
+func TestScoreDecodeGuards(t *testing.T) {
+	// negative multiplier is treated as 1 (defensive; Validate rejects it for loaded configs)
+	neg := Score{Encoding: "bcd", Order: "little", Length: 3, Multiplier: -5}
+	if got, err := neg.Decode([]byte{0x34, 0x12, 0x00}); err != nil || got != 1234 {
+		t.Fatalf("negative multiplier Decode = %d, err = %v; want 1234, nil", got, err)
+	}
+	// overflow returns an error rather than silently wrapping
+	big := Score{Encoding: "digits", Order: "big", Length: 9, Multiplier: 100}
+	if _, err := big.Decode([]byte{9, 9, 9, 9, 9, 9, 9, 9, 9}); err == nil {
+		t.Fatal("expected overflow error for 999999999 * 100")
 	}
 }
 

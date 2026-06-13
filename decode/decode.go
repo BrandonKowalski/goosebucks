@@ -4,7 +4,7 @@ package decode
 import "fmt"
 
 // Score decodes raw bytes into a score. encoding is "bcd", "binary", or
-// "digits" (one decimal digit per byte, low nibble); order is "little" or
+// "digits" (one decimal digit per byte, full byte value 0–9); order is "little" or
 // "big" (byte order in memory).
 func Score(b []byte, encoding, order string) (uint32, error) {
 	buf := make([]byte, len(b))
