@@ -8,10 +8,15 @@ import "fmt"
 func Score(b []byte, encoding, order string) (uint32, error) {
 	buf := make([]byte, len(b))
 	copy(buf, b)
-	if order == "little" {
+	switch order {
+	case "little":
 		for i, j := 0, len(buf)-1; i < j; i, j = i+1, j-1 {
 			buf[i], buf[j] = buf[j], buf[i]
 		}
+	case "big":
+		// memory order already matches decode order
+	default:
+		return 0, fmt.Errorf("unknown byte order %q", order)
 	}
 	switch encoding {
 	case "binary":

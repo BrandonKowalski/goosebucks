@@ -19,6 +19,8 @@ func TestScore(t *testing.T) {
 		{"single byte", []byte{0x42}, "binary", "little", 0x42, false},
 		{"invalid bcd digit", []byte{0xA0}, "bcd", "little", 0, true},
 		{"unknown encoding", []byte{0x01}, "hex", "little", 0, true},
+		{"unknown order", []byte{0x01}, "binary", "msb", 0, true},
+		{"four byte binary", []byte{0x00, 0x00, 0x12, 0x34}, "binary", "big", 0x1234, false},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
