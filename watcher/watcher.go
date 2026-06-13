@@ -21,6 +21,10 @@ const (
 	StatePaidOut
 )
 
+// scoreReadTries is how many immediate attempts to read the score on the
+// game-over edge before giving up and skipping the payout.
+const scoreReadTries = 3
+
 func (s State) String() string {
 	switch s {
 	case StateNoGame:
@@ -47,18 +51,17 @@ type Dispenser interface {
 }
 
 type Watcher struct {
-	games      []config.Game
+	games []config.Game
 	emu        Emulator
 	disp       Dispenser
 	state      State
 	current    *config.Game
-	scoreTries int
 	// loggedUnknown suppresses per-tick logging of the same unmatched ROM.
 	loggedUnknown string
 }
 
 func New(games []config.Game, emu Emulator, disp Dispenser) *Watcher {
-	return &Watcher{games: games, emu: emu, disp: disp, state: StateNoGame, scoreTries: 3}
+	return &Watcher{games: games, emu: emu, disp: disp, state: StateNoGame}
 }
 
 func (w *Watcher) State() State { return w.state }
@@ -87,6 +90,7 @@ func (w *Watcher) Tick() {
 		w.current = game
 		w.state = StateIdle
 		log.Printf("watching %s", game.Name)
+		w.loggedUnknown = ""
 	}
 
 	playing, err := w.evalConditions(game.PlayingWhen)
@@ -140,6 +144,9 @@ func (w *Watcher) matchGame(content string) *config.Game {
 }
 
 func (w *Watcher) evalConditions(conds []config.Condition) (bool, error) {
+	if len(conds) == 0 {
+		return false, nil
+	}
 	for _, c := range conds {
 		b, err := w.emu.ReadMemory(c.Address, 1)
 		if err != nil {
@@ -155,7 +162,7 @@ func (w *Watcher) evalConditions(conds []config.Condition) (bool, error) {
 func (w *Watcher) handleGameOver(game *config.Game) {
 	var raw []byte
 	var err error
-	for i := 0; i < w.scoreTries; i++ {
+	for i := 0; i < scoreReadTries; i++ {
 		raw, err = w.emu.ReadMemory(game.Score.Address, game.Score.Length)
 		if err == nil {
 			break

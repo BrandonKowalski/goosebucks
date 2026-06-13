@@ -1,8 +1,12 @@
 package watcher
 
 import (
+	"bytes"
 	"errors"
 	"fmt"
+	"log"
+	"os"
+	"strings"
 	"testing"
 
 	"goosebucks/config"
@@ -237,5 +241,29 @@ func TestPausedStillWatches(t *testing.T) {
 	w.Tick()
 	if w.State() != StatePlaying {
 		t.Fatalf("state = %v, want Playing (PAUSED content still loaded)", w.State())
+	}
+}
+
+func TestUnknownRomRelogsAfterKnownGame(t *testing.T) {
+	var buf bytes.Buffer
+	log.SetOutput(&buf)
+	defer log.SetOutput(os.Stderr)
+
+	emu := playingEmu()
+	disp := &fakeDisp{}
+	w := New([]config.Game{testGame()}, emu, disp)
+
+	unknown := retroarch.Status{State: "PLAYING", Content: "game_boy,Mystery,crc32=ff"}
+	known := emu.status
+
+	emu.status = unknown
+	w.Tick()
+	emu.status = known
+	w.Tick()
+	emu.status = unknown
+	w.Tick()
+
+	if got := strings.Count(buf.String(), "no game definition matches"); got != 2 {
+		t.Fatalf("unknown ROM logged %d times, want 2 (re-log after known game)\nlog:\n%s", got, buf.String())
 	}
 }
