@@ -210,6 +210,24 @@ func TestScoreReadFailureSkipsPayout(t *testing.T) {
 	}
 }
 
+func TestScoreDecodeFailureSkipsPayout(t *testing.T) {
+	emu := playingEmu()
+	disp := &fakeDisp{}
+	w := New([]config.Game{testGame()}, emu, disp)
+	w.Tick()
+	w.Tick() // Playing
+
+	emu.mem[0xC0A0] = []byte{0xFF, 0xFF, 0xFF} // invalid BCD
+	emu.mem[0xFFE1] = []byte{0x0D}
+	w.Tick()
+	if w.State() != StatePaidOut {
+		t.Fatalf("state = %v, want PaidOut (consumed the game over)", w.State())
+	}
+	if len(disp.payouts) != 0 {
+		t.Fatalf("payouts = %v, want none (score undecodable)", disp.payouts)
+	}
+}
+
 func TestPausedStillWatches(t *testing.T) {
 	emu := playingEmu()
 	emu.status.State = "PAUSED"
