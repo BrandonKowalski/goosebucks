@@ -1,11 +1,9 @@
 # Balloon Fight (NES).
-# Score address is from the Data Crystal RAM map ($0003, six digit-bytes,
-# ones digit always 0 → multiplier 10). The map does NOT document a lives or
-# game-over address, so the conditions below are PLACEHOLDERS.
-#
-# VALIDATE with `-dry-run -verbose`: confirm raw= tracks the score, then watch
-# which byte drops as you lose balloons/lives and reaches 0 at game over —
-# put that address in playing_when / game_over_when below.
+# Score validated on hardware (Mesen core): $0003, six digit-bytes, ones digit
+# always 0 → multiplier 10. Game-state byte at $00E0 (found via probe): 0x59
+# during active play, 0x18 on the game-over screen. (An earlier cheat-search
+# "lives" candidate at $045E turned out to be a free-running counter — ignore.)
+# Fully validated on hardware: real play pays out, attract-mode demo does not.
 name = "Balloon Fight (NES)"
 match = "balloon fight"
 
@@ -16,16 +14,16 @@ encoding = "digits"
 order = "little"
 multiplier = 10
 
-# PLACEHOLDER lives/game-over address ($0000) — REPLACE after validating.
+# Game state at $00E0: 0x59 = active play, 0x18 = game-over screen.
 [[playing_when]]
-address = 0x0000
-op = ">"
-value = 0x00
+address = 0x00E0
+op = "=="
+value = 0x59
 
 [[game_over_when]]
-address = 0x0000
+address = 0x00E0
 op = "=="
-value = 0x00
+value = 0x18
 
 # Balloon Fight scores are lower than the maze/shooter games. Tune to taste.
 [[payout.tiers]]
