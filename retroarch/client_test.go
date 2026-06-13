@@ -77,6 +77,15 @@ func TestGetStatusBareReply(t *testing.T) {
 	}
 }
 
+func TestGetStatusMalformedPrefix(t *testing.T) {
+	c := newTestClient(t, map[string]string{
+		"GET_STATUS": "GET_STATUSPLAYING",
+	})
+	if _, err := c.GetStatus(); err == nil {
+		t.Fatal("expected error for reply without space after GET_STATUS")
+	}
+}
+
 func TestReadMemory(t *testing.T) {
 	c := newTestClient(t, map[string]string{
 		"READ_CORE_MEMORY c0a0 3": "READ_CORE_MEMORY c0a0 34 12 00",

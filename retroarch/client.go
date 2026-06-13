@@ -53,7 +53,7 @@ func (c *Client) GetStatus() (Status, error) {
 		return Status{}, err
 	}
 	rest, ok := strings.CutPrefix(reply, "GET_STATUS")
-	if !ok {
+	if !ok || (rest != "" && rest[0] != ' ') {
 		return Status{}, fmt.Errorf("unexpected GET_STATUS reply: %q", reply)
 	}
 	state, content, _ := strings.Cut(strings.TrimPrefix(rest, " "), " ")
