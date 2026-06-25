@@ -36,7 +36,7 @@ tickets = 5
 [[payout.tiers]]
 min = 20000
 max = 49999
-tickets = 12
+tickets = 30
 
 # Top tier acts as the cap: any score at or above its min pays this many
 # tickets (scores above max fall back to the top tier too).

@@ -29,19 +29,19 @@ value = 0x18
 [[payout.tiers]]
 min = 0
 max = 1999
-tickets = 1
+tickets = 3
 
 [[payout.tiers]]
 min = 2000
 max = 9999
-tickets = 3
+tickets = 7
 
 [[payout.tiers]]
 min = 10000
 max = 29999
-tickets = 6
+tickets = 12
 
 [[payout.tiers]]
 min = 30000
 max = 999999
-tickets = 12
+tickets = 20

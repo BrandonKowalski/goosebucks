@@ -1,0 +1,63 @@
+# Excite Bike (NES). TEMPLATE — pays a flat ticket reward when a race completes.
+#
+# ⚠ DISABLED until you fill in real addresses. The two flags this needs (a
+# "race active" flag and a "race complete"/results flag) are NOT in the Data
+# Crystal RAM map (a stub). Both conditions below use `op = "<"` against 0x00,
+# which is ALWAYS FALSE for a memory byte — so the watcher can never leave Idle
+# and CANNOT pay out (phantom or otherwise) until you replace them. Do NOT point
+# placeholders at a real address like $0000: zero-page bytes churn every frame
+# and each condition is read separately, so they evaluate inconsistently within
+# one tick and fire spurious payouts.
+#
+# Discover the real addresses with PROBE mode (not the watcher), then fill them
+# in and confirm with `-verbose`:
+#   1. ./goosebucks -probe '$0000-$07FF'      # NES work RAM is 0x0000-0x07FF
+#   2. Sit on the title/menu, hands off, a few seconds. Addresses still printing
+#      are per-frame churn (frame counter, RNG) — ignore them.
+#   3. Cross the finish line and sit on the results/standings screen, hands off.
+#      The byte that flips at that moment and then HOLDS a steady, distinct value
+#      is your race-complete flag → game_over_when (op "==" that value). Confirm
+#      it returns to its racing value when the next race starts, so each race can
+#      pay again.
+#   4. For playing_when, find a byte that's one steady value during a race and a
+#      different value on menus/results/attract-demo. Leads from the RAM map:
+#      start-countdown $0024 (5→2="go"→0) and speed $00F3 (0 at rest). Avoid raw
+#      speed alone — it hits 0 on a stall/crash and would abandon the run.
+#   (RetroAchievements game 1473 has a "finish a race" achievement whose logic
+#    encodes a usable state byte, if you have an API key to pull it.)
+# Confirm the loaded content name contains "excitebike" (match is a
+# case-insensitive substring) via the "watching ..." log line.
+name = "Excite Bike (NES)"
+match = "excitebike"
+
+# Payout is FLAT (one tier) — Excite Bike has no real score, so the score value
+# does not affect tickets. encoding = "binary" is deliberate: it never fails to
+# decode, so a bad read can't silently skip the payout. $0627 is the map's
+# "score (low nibbles)" byte, read only so -verbose shows something; any address
+# that reads cleanly works here.
+[score]
+address = 0x0627
+length = 1
+encoding = "binary"
+order = "little"
+multiplier = 1
+
+# PLACEHOLDER — DISABLED (always false). Replace with the real race-active flag,
+# e.g.  address = 0x00F3 / op = ">" / value = 0x00  once probe-confirmed.
+[[playing_when]]
+address = 0x0000
+op = "<"
+value = 0x00
+
+# PLACEHOLDER — DISABLED (always false). Replace with the real race-complete
+# flag (this is what triggers the payout) once probe-confirmed.
+[[game_over_when]]
+address = 0x0000
+op = "<"
+value = 0x00
+
+# Flat reward: every completed race pays the same. Tune the ticket count.
+[[payout.tiers]]
+min = 0
+max = 999999
+tickets = 5
